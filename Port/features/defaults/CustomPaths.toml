@@ -12,7 +12,7 @@ value = 'SystemEN\itemInfo.lua'
 value = 'SystemEN\achievements.lub'
 
 [settings.MonsterSizeEffect]
-value = 'SystemEN\monster_size_effect.lub'
+value = 'SystemEN\monster_size_effect_new.lub'
 
 [settings.TownInfo]
 value = 'SystemEN\Towninfo.lub'
