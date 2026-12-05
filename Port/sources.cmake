@@ -157,12 +157,34 @@ foreach(unit_index RANGE ${_unit_last})
 
   set(_path "${RODECOMP_ROOT}/${_unit}")
   set(_extra_includes "")
+  set(_cp949_includes "")
+  set(_cp949_depends "")
   list(FIND RODECOMP_PORT_REPLACED "${_unit}" _replaced_index)
   if(NOT _replaced_index EQUAL -1)
     math(EXPR _replacement_index "${_replaced_index} + 1")
     list(GET RODECOMP_PORT_REPLACED ${_replacement_index} _replacement)
     # Headers next to the original are still found through the shape's -I.
     get_filename_component(_extra_includes "${_path}" DIRECTORY)
+    # A replacement unit #includes the original by its Source-relative path.
+    # When the original has Korean literals, Clang must read a CP949 copy of
+    # it, or the literals reach the archives as UTF-8 and every lookup misses
+    # (UIChooseSellBuyWnd.cpp: tipbox, minimap and cash shop images, and a
+    # crash in UITipboxWnd::OnCreate at game start). The copy's root goes
+    # first, so the #include finds the copy before the original.
+    if(RODECOMP_PORT_CP949_COPIES AND "${_path}" IN_LIST _cp949_units)
+      set(_original_copy "${CMAKE_CURRENT_BINARY_DIR}/cp949/${_unit}")
+      add_custom_command(
+        OUTPUT "${_original_copy}"
+        COMMAND "${Python3_EXECUTABLE}" "${_cp949_script}" convert "${_path}" "${_original_copy}"
+        DEPENDS "${_path}" "${_cp949_script}"
+        COMMENT "CP949 literals: ${_unit} (included by ${_replacement})"
+        VERBATIM)
+      set(_cp949_includes "${CMAKE_CURRENT_BINARY_DIR}/cp949/Source")
+      set(_cp949_depends "${_original_copy}")
+      # Listed with the units so the target owns the rule, never compiled.
+      set_property(SOURCE "${_original_copy}" PROPERTY HEADER_FILE_ONLY TRUE)
+      list(APPEND RODECOMP_PORT_UNITS "${_original_copy}")
+    endif()
     set(_path "${CMAKE_CURRENT_LIST_DIR}/${_replacement}")
   endif()
   if(RODECOMP_PORT_CP949_COPIES AND "${_path}" IN_LIST _cp949_units)
@@ -182,7 +204,10 @@ foreach(unit_index RANGE ${_unit_last})
 
   # Per-file include directories come before the target's on the command line,
   # so the shadow headers (Port/render/shadow) go first in this list.
-  set_property(SOURCE "${_path}" APPEND PROPERTY INCLUDE_DIRECTORIES "${RODECOMP_PORT_SHADOW_DIR}" ${_shape_${_shape}_includes} ${_extra_includes})
+  set_property(SOURCE "${_path}" APPEND PROPERTY INCLUDE_DIRECTORIES "${RODECOMP_PORT_SHADOW_DIR}" ${_cp949_includes} ${_shape_${_shape}_includes} ${_extra_includes})
+  if(_cp949_depends)
+    set_property(SOURCE "${_path}" APPEND PROPERTY OBJECT_DEPENDS "${_cp949_depends}")
+  endif()
   set_property(SOURCE "${_path}" APPEND PROPERTY COMPILE_DEFINITIONS ${_shape_${_shape}_defines})
   if(_shape_${_shape}_cxx)
     set_property(SOURCE "${_path}" PROPERTY LANGUAGE CXX)
