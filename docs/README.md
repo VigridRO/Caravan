@@ -287,6 +287,8 @@ not touched).
 | `RODECOMP_SERVER` | same as `--server` |
 | `RODECOMP_WEB_SERVER` | same as `--web-server` |
 | `RODECOMP_HIDPI` | `1`: on Retina/HiDPI screens, one client pixel is one physical pixel (sharper, but the UI is drawn at half size on a 2x screen); default: one client pixel per window point, scaled at present |
+| `RODECOMP_FONT_SCALE` | `0.5` to `2`: every font that much larger (default `1`). The UI keeps its pixel layout, so above about `1.2` text can clip in fixed boxes |
+| `RODECOMP_FONT_SMOOTH` | `1`: anti-aliased text where the client asks for aliased glyphs (Windows draws that text aliased); default off |
 | `RODECOMP_NO_DIALOGS=1` | log message boxes instead of showing them |
 | `RODECOMP_REGISTRY_FILE` | another location for `rodecomp-registry.txt` |
 | `RODECOMP_CODEPAGE` | the client's ANSI code page on Linux (default 949, Korean) |

@@ -281,13 +281,44 @@ bool Match(const std::string& family, const char* language, bool bold, bool ital
   return found;
 }
 
+// RODECOMP_FONT_SCALE (0.5 to 2, default 1): every font is that much larger.
+// The UI keeps its pixel layout, so text above about 1.2 can clip in fixed
+// boxes. Meant for Retina screens, where 1x text is doubled at present.
+double FontScale() {
+  static const double value = [] {
+    const char* setting = std::getenv("RODECOMP_FONT_SCALE");
+    const double scale = setting != nullptr ? std::atof(setting) : 1.0;
+    return scale >= 0.5 && scale <= 2.0 ? scale : 1.0;
+  }();
+  return value;
+}
+
+// RODECOMP_FONT_SMOOTH=1 draws anti-aliased glyphs where the client asks for
+// NONANTIALIASED_QUALITY. Windows draws that text aliased, as does the default.
+bool FontSmooth() {
+  static const bool value = [] {
+    const char* setting = std::getenv("RODECOMP_FONT_SMOOTH");
+    return setting != nullptr && setting[0] == '1';
+  }();
+  return value;
+}
+
+LONG ScaledHeight(LONG height) {
+  if (height == 0 || FontScale() == 1.0) {
+    return height;
+  }
+  const LONG scaled = static_cast<LONG>(std::lround(static_cast<double>(height) * FontScale()));
+  return scaled != 0 ? scaled : height;
+}
+
 std::shared_ptr<FontFace> Resolve(const LOGFONTA& font) {
   // One sized face per distinct request.
   using Key = std::tuple<std::string, LONG, bool, bool, BYTE, BYTE>;
   static std::map<Key, std::shared_ptr<FontFace>> cache;
   const bool bold = font.lfWeight >= 600;
   const bool italic = font.lfItalic != 0;
-  const bool monochrome = font.lfQuality == NONANTIALIASED_QUALITY;
+  const bool monochrome = font.lfQuality == NONANTIALIASED_QUALITY && !FontSmooth();
+  const LONG height = ScaledHeight(font.lfHeight);
   const std::string family = AnsiToUtf8(std::string_view(font.lfFaceName, strnlen(font.lfFaceName, LF_FACESIZE)));
   const Key key{family, font.lfHeight, bold, italic, font.lfCharSet, font.lfQuality};
   const auto found = cache.find(key);
@@ -299,7 +330,7 @@ std::shared_ptr<FontFace> Resolve(const LOGFONTA& font) {
   int index = 0;
   std::shared_ptr<FontFace> face;
   if (Match(family, language, bold, italic, file, index)) {
-    face = OpenFace(file, index, font.lfHeight, bold, italic, monochrome);
+    face = OpenFace(file, index, height, bold, italic, monochrome);
   }
   if (face != nullptr) {
     PORT_LOG_DEBUG("Font '%s' height %ld charset %u quality %u -> %s (%s), %u px", family.c_str(),
@@ -309,7 +340,7 @@ std::shared_ptr<FontFace> Resolve(const LOGFONTA& font) {
     std::string fallbackFile;
     int fallbackIndex = 0;
     if (Match("", language, bold, italic, fallbackFile, fallbackIndex) && (fallbackFile != file || fallbackIndex != index)) {
-      face->fallback = OpenFace(fallbackFile, fallbackIndex, font.lfHeight, bold, italic, monochrome);
+      face->fallback = OpenFace(fallbackFile, fallbackIndex, height, bold, italic, monochrome);
     }
   } else {
     PORT_LOG_WARN("No font found for '%s' (%s): text is not drawn", family.c_str(), language);
