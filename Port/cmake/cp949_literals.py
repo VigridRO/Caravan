@@ -6,7 +6,9 @@ The matching build compiles Source/ with `/source-charset:utf-8
 `-fexec-charset=CP949`: a literal such as "메시지" becomes its CP949 bytes. Clang
 can only emit UTF-8, so for Clang the port compiles a copy of each affected
 unit in which every non-ASCII character inside a narrow literal is replaced by
-the octal escapes of its CP949 encoding ("\270\336\275\303\301\366"). The result
+the octal escapes of its CP949 encoding ("\270\336\275\303\301\366"). A universal
+character name (\\uXXXX, \\UXXXXXXXX) above ASCII is converted the same way,
+because MSVC also applies the execution charset to it. The result
 is the same bytes, and the same sizeof() of each literal, as the other
 compilers produce. Octal escapes are used because they are at most three digits
 long and so can never swallow a following character, unlike \\x escapes.
@@ -19,12 +21,17 @@ Usage:
   cp949_literals.py convert <input.cpp> <output.cpp>
   cp949_literals.py list <directory>    prints the .cpp files below it that need converting
 """
+import re
 import sys
 from pathlib import Path
 
 
+HEX_DIGITS = "0123456789abcdefABCDEF"
+UNIVERSAL_NAME = re.compile(rb"\\(u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8})")
+
+
 def needs_conversion(data: bytes) -> bool:
-    return any(byte >= 0x80 for byte in data)
+    return any(byte >= 0x80 for byte in data) or UNIVERSAL_NAME.search(data) is not None
 
 
 def encode_char(char: str) -> str:
@@ -95,6 +102,12 @@ def copy_literal(text: str, i: int, out: list, convert_chars: bool) -> int:
     while i < n:
         c = text[i]
         if c == "\\" and i + 1 < n:
+            width = {"u": 4, "U": 8}.get(text[i + 1], 0)
+            digits = text[i + 2:i + 2 + width]
+            if convert_chars and width and len(digits) == width and all(d in HEX_DIGITS for d in digits) and int(digits, 16) >= 0x80:
+                out.append(encode_char(chr(int(digits, 16))))
+                i += 2 + width
+                continue
             out.append(text[i:i + 2])
             i += 2
             continue
