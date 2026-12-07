@@ -1359,6 +1359,28 @@ TranslateText, AllowMultipleInstances).
   the CP949 self-check passes. The English texts were not seen on screen (the
   windows that show them need clicks); the unit test covers the matching.
 
+### Vigrid UI hook points: `CARAVAN_VIGRID_UI` (2026-12-07)
+
+Vigrid builds its own windows into the client. They live in a private
+submodule, `Port/vigrid`; this repository only carries the hooks they need
+(`features/VigridHooks.h`), an empty implementation used when the option is
+off (`features/VigridHooksStub.cpp`), and the option. Configure stops with a
+clear message when the option is on and the submodule is missing.
+
+- **Call sites.** `Port/app/ClientMain.cpp`: `VigridInit` before `WinMain`,
+  `VigridShutdown` after it. `Source/` (each inside `#if
+  defined(RODECOMP_PORT)`, no comments, no new literals):
+  `CConnection::Send` calls `VigridOnClientSend` after the replay check and
+  before the packet id is obfuscated, so one call site sees the map login of
+  both login paths (`CLoginMode` and `CGameMode`, `ID_CZ_ENTER2`);
+  `CGameMode::Run` calls `VigridGameTick` first in each loop pass, on the
+  main thread and outside the window manager's own iteration.
+- **No window hook.** The newer window family (`CUIFrameWnd`) is created
+  through `CUIRegisterMgr`: `UIWindowMgr::EnsureWindow`'s default case creates
+  any registered id, so the submodule registers its windows at
+  `VigridInit` and opens them with `EnsureWindow`, without touching
+  `Source/`. Vigrid uses window ids 20001-20009.
+
 ## CI: clang jobs, macOS runner, artifacts (2026-12-03)
 
 - **linux-clang: sized `operator delete`.** The merge of rodecomp/main

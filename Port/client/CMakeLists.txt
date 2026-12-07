@@ -34,6 +34,14 @@ set(RODECOMP_PORT_GLUE_SOURCES
   "${rodecomp_port_SOURCE_DIR}/stubs/SecurityStubs.cpp"
   "${rodecomp_port_SOURCE_DIR}/stubs/ServiceStubs.cpp"
 )
+# Vigrid's windows (CARAVAN_VIGRID_UI, private submodule Port/vigrid), or the
+# empty hooks (features/VigridHooks.h) without them.
+if(CARAVAN_VIGRID_UI)
+  include("${CARAVAN_VIGRID_DIR}/vigrid.cmake")
+  list(APPEND RODECOMP_PORT_GLUE_SOURCES ${CARAVAN_VIGRID_GLUE_SOURCES})
+else()
+  list(APPEND RODECOMP_PORT_GLUE_SOURCES "${rodecomp_port_SOURCE_DIR}/features/VigridHooksStub.cpp")
+endif()
 rodecomp_port_client_glue(${RODECOMP_PORT_GLUE_SOURCES})
 
 add_library(rodecomp_client_objects OBJECT ${RODECOMP_PORT_UNITS})
@@ -172,6 +180,9 @@ if(NOT APPLE)
 endif()
 target_sources(caravan PRIVATE $<TARGET_OBJECTS:rodecomp_client_objects> $<TARGET_OBJECTS:rodecomp_client_glue>)
 target_link_libraries(caravan PRIVATE port::platform port::compat port::d3d9_backend port::granny port::audio rodecomp_port_options)
+if(CARAVAN_VIGRID_UI)
+  target_link_libraries(caravan PRIVATE caravan_vigrid_core)
+endif()
 if(NOT WIN32)
   target_include_directories(caravan PRIVATE "${RODECOMP_PORT_COMPAT_DIR}/linux")
 endif()

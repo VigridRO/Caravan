@@ -6315,11 +6315,17 @@ void CPingLiveSchedule::Process(const std::uint64_t& now) {
 #include "Resource/ResourceMgr.h"
 #include "Security/NProtectGameGuardMgr.h"
 #include "Utility/Cipher/XorBytes.h"
+#if defined(RODECOMP_PORT)
+#include "features/VigridHooks.h"
+#endif
 
 // OFFSET: 0x00CDEF00
 // FUNCTION: fn_21322
 int CGameMode::Run() {
   while (this->running) {
+#if defined(RODECOMP_PORT)
+    VigridGameTick();
+#endif
     if (g_modalImmediate) {
       break;
     }

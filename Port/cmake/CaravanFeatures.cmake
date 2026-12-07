@@ -41,6 +41,9 @@ option(CARAVAN_TEXT_CODE_PAGE
 set(CARAVAN_TEXT_CODE_PAGE_NUMBER "1252" CACHE STRING
   "With CARAVAN_TEXT_CODE_PAGE: the code page (1252 Western European, 1250, 1251, 1254, ...)")
 
+option(CARAVAN_VIGRID_UI
+  "Vigrid's native Auto / Database / Gacha windows (needs the private submodule Port/vigrid)" OFF)
+
 set(CARAVAN_FEATURE_OPTIONS
   CARAVAN_CLIENTINFO
   CARAVAN_READ_DATA_FOLDER_FIRST
@@ -52,7 +55,15 @@ set(CARAVAN_FEATURE_OPTIONS
   CARAVAN_SKIP_SSO
   CARAVAN_MULTIPLE_INSTANCES
   CARAVAN_TEXT_CODE_PAGE
+  CARAVAN_VIGRID_UI
 )
+
+# Vigrid's windows are in a private submodule (Port/vigrid); the public fork
+# builds without them. Port/client/CMakeLists.txt includes its vigrid.cmake.
+set(CARAVAN_VIGRID_DIR "${CMAKE_CURRENT_LIST_DIR}/../vigrid")
+if(CARAVAN_VIGRID_UI AND NOT EXISTS "${CARAVAN_VIGRID_DIR}/vigrid.cmake")
+  message(FATAL_ERROR "CARAVAN_VIGRID_UI=ON needs the private submodule Port/vigrid (git submodule update --init Port/vigrid)")
+endif()
 
 if(CARAVAN_TEXT_CODE_PAGE AND NOT CARAVAN_TEXT_CODE_PAGE_NUMBER MATCHES "^[1-9][0-9]*$")
   message(FATAL_ERROR "CARAVAN_TEXT_CODE_PAGE_NUMBER: '${CARAVAN_TEXT_CODE_PAGE_NUMBER}' is not a code page number")
