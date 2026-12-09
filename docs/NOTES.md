@@ -1431,6 +1431,21 @@ clear message when the option is on and the submodule is missing.
   turns on the ten capabilities, the macOS build passes, ctest 8/8. The
   PowerShell step is not run outside CI.
 
+## CI: Vigrid's private submodule (2026-12-09)
+
+- `Port/vigrid` is private (VigridRO/caravan-vigrid), so a plain checkout
+  builds the public client only. When the repository has the secret
+  `VIGRID_DEPLOY_KEY` (the private half of a read-only deploy key on
+  caravan-vigrid), each job runs `.github/actions/fetch-vigrid`: it checks
+  out caravan-vigrid into `Port/vigrid` at the commit the tree's gitlink
+  pins, and Configure adds `-DCARAVAN_VIGRID_UI=ON` when
+  `Port/vigrid/vigrid.cmake` exists, so ctest runs Vigrid's tests too.
+- Without the secret (pull requests from other forks, `release.yml` through
+  `workflow_call`, which does not pass secrets) the step is skipped and the
+  build is the public one, as before.
+- A step's `if:` cannot read `secrets`, so each job sets
+  `VIGRID_KEY_SET: ${{ secrets.VIGRID_DEPLOY_KEY != '' }}` in its `env`.
+
 ## The executable is `caravan`; AppImage (2026-12-03)
 
 - **Rename.** The client executable, its CMake targets and the macOS
