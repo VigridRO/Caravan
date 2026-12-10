@@ -123,6 +123,12 @@ static_assert(kTextCodePage != 0, "CARAVAN_TEXT_CODE_PAGE_NUMBER must be a code 
 constexpr unsigned kTextCodePage = 0;
 #endif
 
+#if defined(CARAVAN_FONT_HEIGHT_PX)
+constexpr int kFontHeight = CARAVAN_FONT_HEIGHT_PX;
+#else
+constexpr int kFontHeight = 0;
+#endif
+
 void LogCapabilities() {
   std::string list;
   const auto add = [&list](bool on, const char* name) {
@@ -142,6 +148,8 @@ void LogCapabilities() {
   add(kMultipleInstances, "multiple instances");
   const std::string textCodePage = "text code page " + std::to_string(kTextCodePage);
   add(kTextCodePage != 0, textCodePage.c_str());
+  const std::string fontHeight = "font height " + std::to_string(kFontHeight);
+  add(kFontHeight != 0, fontHeight.c_str());
   PORT_LOG_INFO("Caravan capabilities: %s", list.empty() ? "none (the client's own behaviour)" : list.c_str());
 }
 
@@ -671,3 +679,22 @@ int CaravanLoginWindowState(int state) {
   }
   return state;
 }
+
+#if defined(CARAVAN_FONT_HEIGHT_PX)
+// CARAVAN_FONT_HEIGHT: what WARP's "Customize Font Height (Cell)" patch does
+// to Ragexe (WARP, Neo-Mind, GPL-3.0; behaviour only, no code taken): every
+// CreateFontA call the client makes gets the one positive height, a cell
+// height, whatever it asked for (12 for most text). The client's only call,
+// FontEntry::CreateSystemFont, is renamed to this function in its unit
+// (Port/client/CMakeLists.txt), so no hook point in Source/ is needed. The
+// fonts loaded through CreateFontIndirectA (the embedded Rix fonts and
+// S-Core Dream) keep their heights, as under the WARP patch.
+extern "C" HFONT WINAPI CaravanCreateFontA(int height, int width, int escapement, int orientation, int weight, DWORD italic,
+                                           DWORD underline, DWORD strikeOut, DWORD charSet, DWORD outPrecision,
+                                           DWORD clipPrecision, DWORD quality, DWORD pitchAndFamily, LPCSTR faceName) {
+  static std::once_flag logged;
+  std::call_once(logged, [height] { PORT_LOG_INFO("Font height: client fonts at %d px (the client asked for %d)", kFontHeight, height); });
+  return CreateFontA(kFontHeight, width, escapement, orientation, weight, italic, underline, strikeOut, charSet, outPrecision,
+                     clipPrecision, quality, pitchAndFamily, faceName);
+}
+#endif
