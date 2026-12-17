@@ -18,6 +18,7 @@
 #include <string>
 #if defined(RODECOMP_PORT)
 #include "features/CaravanHooks.h"
+#include "features/VigridHooks.h"
 #endif
 
 // OFFSET: 0x00C7C970
@@ -305,6 +306,9 @@ bool CConnection::Send(int bytes, const void* data) {
   }
 
   g_session.m_lastSendTick = timeGetTime();
+#if defined(RODECOMP_PORT)
+  VigridOnClientSend(&this->m_address, bytes, data);
+#endif
   const unsigned short obfuscation = static_cast<unsigned short>(g_packetReassembler->Notify(0));
   *static_cast<unsigned short*>(const_cast<void*>(data)) ^= obfuscation;
   if (this->m_socket == INVALID_SOCKET) {

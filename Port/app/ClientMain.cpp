@@ -40,6 +40,7 @@
 
 #include "app/DataFolder.h"
 #include "features/CaravanHooks.h"
+#include "features/VigridHooks.h"
 #include "platform/Log.h"
 
 namespace {
@@ -132,7 +133,9 @@ int main(int argc, char** argv) {
 #else
   HINSTANCE instance = nullptr;
 #endif
+  VigridInit();
   const int result = WinMain(instance, nullptr, buffer.data(), SW_SHOWNORMAL);
+  VigridShutdown();
   PORT_LOG_INFO("Client exited with %d", result);
   return result;
 }

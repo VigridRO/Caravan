@@ -34,6 +34,14 @@ set(RODECOMP_PORT_GLUE_SOURCES
   "${rodecomp_port_SOURCE_DIR}/stubs/SecurityStubs.cpp"
   "${rodecomp_port_SOURCE_DIR}/stubs/ServiceStubs.cpp"
 )
+# Vigrid's windows (CARAVAN_VIGRID_UI, private submodule Port/vigrid), or the
+# empty hooks (features/VigridHooks.h) without them.
+if(CARAVAN_VIGRID_UI)
+  include("${CARAVAN_VIGRID_DIR}/vigrid.cmake")
+  list(APPEND RODECOMP_PORT_GLUE_SOURCES ${CARAVAN_VIGRID_GLUE_SOURCES})
+else()
+  list(APPEND RODECOMP_PORT_GLUE_SOURCES "${rodecomp_port_SOURCE_DIR}/features/VigridHooksStub.cpp")
+endif()
 rodecomp_port_client_glue(${RODECOMP_PORT_GLUE_SOURCES})
 
 add_library(rodecomp_client_objects OBJECT ${RODECOMP_PORT_UNITS})
@@ -231,6 +239,12 @@ add_library(port_grf_probe_objects OBJECT "${rodecomp_port_SOURCE_DIR}/tools/grf
 rodecomp_client_compile_settings(port_grf_probe_objects)
 add_executable(port_grf_probe $<TARGET_OBJECTS:port_grf_probe_objects>)
 target_sources(port_grf_probe PRIVATE $<TARGET_OBJECTS:rodecomp_client_objects> $<TARGET_OBJECTS:rodecomp_client_glue>)
+# Vigrid's hooks are in the glue objects, so every target that takes them
+# needs the core they call.
+if(CARAVAN_VIGRID_UI)
+  target_link_libraries(caravan PRIVATE caravan_vigrid_core)
+  target_link_libraries(port_grf_probe PRIVATE caravan_vigrid_core)
+endif()
 target_link_libraries(port_grf_probe PRIVATE port::platform port::compat port::d3d9_backend port::granny port::audio)
 set_target_properties(port_grf_probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 if(WIN32)
