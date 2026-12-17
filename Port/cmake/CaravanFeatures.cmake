@@ -36,6 +36,8 @@ option(CARAVAN_SKIP_SSO
   "Log in with the account and password typed in the login window (plain login packet), not SSO" OFF)
 option(CARAVAN_MULTIPLE_INSTANCES
   "Let several clients run at the same time (Windows; Linux and macOS always allow it)" OFF)
+option(CARAVAN_WINDOW_BUTTONS
+  "Give the windowed client a close button and a working minimize button (the client's window has neither)" OFF)
 option(CARAVAN_TEXT_CODE_PAGE
   "Keep the client's text in one code page for every langtype (accents typed in the chat with the English langtypes, no 'English only' refusal)" OFF)
 set(CARAVAN_TEXT_CODE_PAGE_NUMBER "1252" CACHE STRING
@@ -58,6 +60,7 @@ set(CARAVAN_FEATURE_OPTIONS
   CARAVAN_SKIP_EULA
   CARAVAN_SKIP_SSO
   CARAVAN_MULTIPLE_INSTANCES
+  CARAVAN_WINDOW_BUTTONS
   CARAVAN_TEXT_CODE_PAGE
   CARAVAN_FONT_HEIGHT
   CARAVAN_VIGRID_UI
