@@ -40,6 +40,10 @@ option(CARAVAN_TEXT_CODE_PAGE
   "Keep the client's text in one code page for every langtype (accents typed in the chat with the English langtypes, no 'English only' refusal)" OFF)
 set(CARAVAN_TEXT_CODE_PAGE_NUMBER "1252" CACHE STRING
   "With CARAVAN_TEXT_CODE_PAGE: the code page (1252 Western European, 1250, 1251, 1254, ...)")
+option(CARAVAN_FONT_HEIGHT
+  "Draw every system font the client creates at one cell height (CARAVAN_FONT_HEIGHT_PX), like WARP's Customize Font Height (Cell)" OFF)
+set(CARAVAN_FONT_HEIGHT_PX "13" CACHE STRING
+  "With CARAVAN_FONT_HEIGHT: the cell height in px (the client asks for 12)")
 
 option(CARAVAN_VIGRID_UI
   "Vigrid's native Auto / Database / Gacha windows (needs the private submodule Port/vigrid)" OFF)
@@ -55,6 +59,7 @@ set(CARAVAN_FEATURE_OPTIONS
   CARAVAN_SKIP_SSO
   CARAVAN_MULTIPLE_INSTANCES
   CARAVAN_TEXT_CODE_PAGE
+  CARAVAN_FONT_HEIGHT
   CARAVAN_VIGRID_UI
 )
 
@@ -67,6 +72,10 @@ endif()
 
 if(CARAVAN_TEXT_CODE_PAGE AND NOT CARAVAN_TEXT_CODE_PAGE_NUMBER MATCHES "^[1-9][0-9]*$")
   message(FATAL_ERROR "CARAVAN_TEXT_CODE_PAGE_NUMBER: '${CARAVAN_TEXT_CODE_PAGE_NUMBER}' is not a code page number")
+endif()
+
+if(CARAVAN_FONT_HEIGHT AND NOT CARAVAN_FONT_HEIGHT_PX MATCHES "^[1-9][0-9]?$")
+  message(FATAL_ERROR "CARAVAN_FONT_HEIGHT_PX: '${CARAVAN_FONT_HEIGHT_PX}' is not a height from 1 to 99 px")
 endif()
 
 # Settings files built into the client (CARAVAN_*_FILE): the file's bytes
@@ -189,6 +198,9 @@ function(caravan_apply_features target)
   endforeach()
   if(CARAVAN_TEXT_CODE_PAGE)
     target_compile_definitions(${target} PRIVATE CARAVAN_TEXT_CODE_PAGE_NUMBER=${CARAVAN_TEXT_CODE_PAGE_NUMBER}u)
+  endif()
+  if(CARAVAN_FONT_HEIGHT)
+    target_compile_definitions(${target} PRIVATE CARAVAN_FONT_HEIGHT_PX=${CARAVAN_FONT_HEIGHT_PX})
   endif()
   foreach(_definition IN LISTS _caravan_embedded)
     target_compile_definitions(${target} PRIVATE ${_definition}=1)

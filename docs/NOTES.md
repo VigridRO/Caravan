@@ -1381,6 +1381,33 @@ clear message when the option is on and the submodule is missing.
   `VigridInit` and opens them with `EnsureWindow`, without touching
   `Source/`. Vigrid uses window ids 20001-20009.
 
+### Font height (2026-12-10)
+
+Requested: client text as tall as in a WARP-patched Ragexe. Vigrid's Ragexe
+has WARP's "Customize Font Height (Cell)" set to 13 (its session file:
+`$newFontCellHgt: 13`). That patch (WARP `Scripts/Init/FontUpdater.mjs`)
+sends every `call [CreateFontA]` through a stub that writes the value over
+argument 1: every font the client creates with `CreateFontA` gets the same
+positive height, a cell height, whatever it asked for. Nothing else changes
+(not the weight, face or charset; `CreateFontIndirectA` is not touched).
+
+In the client the only `CreateFontA` call is `FontEntry::CreateSystemFont`
+(`Source/Render/Text/FontCache.cpp`): the system faces most text uses. The
+embedded Rix fonts and S-Core Dream go through `CreateFontIndirectA` and keep
+their sizes, as under the patch.
+
+`CARAVAN_FONT_HEIGHT` does the same without a hook point in `Source/`: that
+one unit is compiled with `CreateFontA=CaravanCreateFontA`
+(`Port/client/CMakeLists.txt`), and `features/Features.cpp` defines
+`CaravanCreateFontA`, which calls the real `CreateFontA` with
+`CARAVAN_FONT_HEIGHT_PX`. Port's and Vigrid's own `CreateFontA` calls (Vigrid
+draws its windows in sized Segoe UI) are compiled without the rename and are
+untouched, which a runtime import patch could not tell apart. On Windows the
+unit also gets `_GDI32_`: wingdi.h then declares its functions without
+`dllimport`, so the renamed call links to the local definition (no LNK4217)
+and the unit's other GDI calls go through gdi32.lib's stubs. The matching
+x86 build never sees either definition.
+
 ## CI: clang jobs, macOS runner, artifacts (2026-12-03)
 
 - **linux-clang: sized `operator delete`.** The merge of rodecomp/main

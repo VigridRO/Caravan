@@ -164,6 +164,17 @@ rodecomp_client_compile_settings(rodecomp_client_objects)
 rodecomp_client_compile_settings(rodecomp_client_glue)
 # Caravan's optional capabilities (CARAVAN_* options, cmake/CaravanFeatures.cmake).
 caravan_apply_features(rodecomp_client_glue)
+# CARAVAN_FONT_HEIGHT without a hook point in Source/: the client's only
+# CreateFontA call (FontEntry::CreateSystemFont) is renamed in that one unit
+# to Port's CaravanCreateFontA (features/Features.cpp), which forwards it
+# with the height replaced. Port's and Vigrid's own CreateFontA calls are
+# untouched. On Windows, _GDI32_ declares wingdi.h's functions without
+# dllimport in that unit, so the renamed call links to the local definition
+# and its other GDI calls go through gdi32.lib's stubs as usual.
+if(CARAVAN_FONT_HEIGHT)
+  set_property(SOURCE "${RODECOMP_ROOT}/Source/Render/Text/FontCache.cpp" TARGET_DIRECTORY rodecomp_client_objects
+    APPEND PROPERTY COMPILE_DEFINITIONS CreateFontA=CaravanCreateFontA $<$<PLATFORM_ID:Windows>:_GDI32_>)
+endif()
 target_link_libraries(rodecomp_client_glue PRIVATE port::stb)
 # The glue includes port headers that use volk / SDL types.
 target_include_directories(rodecomp_client_glue PRIVATE $<TARGET_PROPERTY:port::volk,INTERFACE_INCLUDE_DIRECTORIES>)

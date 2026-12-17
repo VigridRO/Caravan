@@ -144,6 +144,16 @@ CAPABILITIES = [
         "(Brazil) already uses 1252. Not for Korean, Japanese or Chinese servers: their names in the UTF-8 "
         "tables would become '?'.",
     ),
+    Capability(
+        "font-height",
+        "CARAVAN_FONT_HEIGHT",
+        "Font height",
+        "every client font one cell height (13 px)",
+        "Draws every system font the client creates at one cell height, 13 px by default where the client "
+        "asks for 12 (CMake: CARAVAN_FONT_HEIGHT_PX). The same as WARP's 'Customize Font Height (Cell)' patch "
+        "in a patched Ragexe. The UI keeps its pixel layout, so much larger text clips in fixed boxes.",
+        recommended=False,
+    ),
 ]
 
 DEFAULT_TEXT_CODE_PAGE = 1252
