@@ -1,0 +1,26 @@
+# Checks out Vigrid's private submodule (Port/vigrid, VigridRO/caravan-vigrid)
+# at the commit this tree pins, with a read-only deploy key. The workflow
+# runs it only when the VIGRID_DEPLOY_KEY secret exists, so pull requests
+# from other forks and release.yml still build the public client without it.
+name: Fetch Vigrid submodule
+description: Check out Port/vigrid at the pinned commit with a deploy key
+inputs:
+  ssh-key:
+    description: Private half of a read-only deploy key on VigridRO/caravan-vigrid
+    required: true
+runs:
+  using: composite
+  steps:
+    # The pinned commit is the gitlink in this tree, so CI builds exactly
+    # the Vigrid that the bump commit names.
+    - name: Read the pinned Vigrid commit
+      id: pin
+      shell: bash
+      run: echo "sha=$(git ls-tree HEAD Port/vigrid | awk '{print $3}')" >> "$GITHUB_OUTPUT"
+    - uses: actions/checkout@v4
+      with:
+        repository: VigridRO/caravan-vigrid
+        ref: ${{ steps.pin.outputs.sha }}
+        ssh-key: ${{ inputs.ssh-key }}
+        path: Port/vigrid
+        persist-credentials: false

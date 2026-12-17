@@ -25,12 +25,14 @@ on:
       - "CMakeLists.txt"
       - "CMakePresets.json"
       - ".github/workflows/port.yml"
+      - ".github/actions/fetch-vigrid/**"
   pull_request:
     paths:
       - "Port/**"
       - "CMakeLists.txt"
       - "CMakePresets.json"
       - ".github/workflows/port.yml"
+      - ".github/actions/fetch-vigrid/**"
   workflow_dispatch:
   # release.yml builds its artifacts with this workflow.
   workflow_call:
@@ -72,8 +74,15 @@ jobs:
       # driver) with the Khronos validation layer; any validation error fails.
       RODECOMP_VK_VALIDATION: "1"
       RODECOMP_TEST_REQUIRE_GPU: "1"
+      VIGRID_KEY_SET: ${{ secrets.VIGRID_DEPLOY_KEY != '' }}
     steps:
       - uses: actions/checkout@v4
+
+      # Vigrid's windows (private submodule) when the deploy key is set.
+      - uses: ./.github/actions/fetch-vigrid
+        if: env.VIGRID_KEY_SET == 'true'
+        with:
+          ssh-key: ${{ secrets.VIGRID_DEPLOY_KEY }}
 
       - name: Install build dependencies, lavapipe and validation layers
         run: |
@@ -99,6 +108,7 @@ jobs:
           # (inside eval the wizard's error would not stop it).
           options="$(python3 Port/tools/caravan_wizard.py $CARAVAN_CAPABILITIES --cmake-args)"
           eval "args=($options)"
+          if [ -f Port/vigrid/vigrid.cmake ]; then args+=(-DCARAVAN_VIGRID_UI=ON); fi
           echo "Capability options: ${args[*]}"
           cmake --preset ${{ matrix.preset }} "${args[@]}"
 
@@ -144,12 +154,20 @@ jobs:
   windows:
     name: windows (${{ matrix.preset }})
     runs-on: windows-latest
+    env:
+      VIGRID_KEY_SET: ${{ secrets.VIGRID_DEPLOY_KEY != '' }}
     strategy:
       fail-fast: false
       matrix:
         preset: [windows-msvc]
     steps:
       - uses: actions/checkout@v4
+
+      # Vigrid's windows (private submodule) when the deploy key is set.
+      - uses: ./.github/actions/fetch-vigrid
+        if: env.VIGRID_KEY_SET == 'true'
+        with:
+          ssh-key: ${{ secrets.VIGRID_DEPLOY_KEY }}
 
       - uses: ilammy/msvc-dev-cmd@v1
         with:
@@ -164,6 +182,7 @@ jobs:
           $printed = python Port/tools/caravan_wizard.py @($env:CARAVAN_CAPABILITIES -split ' ') --cmake-args
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $options = $printed -split ' '
+          if (Test-Path Port/vigrid/vigrid.cmake) { $options += '-DCARAVAN_VIGRID_UI=ON' }
           Write-Output "Capability options: $($options -join ' ')"
           cmake --preset ${{ matrix.preset }} @options
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -194,6 +213,8 @@ jobs:
     # fontconfig) are single-architecture, so an x86_64 build needs the
     # Intel Homebrew of an Intel runner.
     runs-on: ${{ matrix.runner }}
+    env:
+      VIGRID_KEY_SET: ${{ secrets.VIGRID_DEPLOY_KEY != '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -212,6 +233,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Vigrid's windows (private submodule) when the deploy key is set.
+      - uses: ./.github/actions/fetch-vigrid
+        if: env.VIGRID_KEY_SET == 'true'
+        with:
+          ssh-key: ${{ secrets.VIGRID_DEPLOY_KEY }}
+
       # FreeType and fontconfig for the GDI text shim; MoltenVK and the
       # Khronos loader for running (the build itself needs no Vulkan SDK).
       - name: Install build dependencies
@@ -221,6 +248,7 @@ jobs:
         run: |
           options="$(python3 Port/tools/caravan_wizard.py $CARAVAN_CAPABILITIES --cmake-args)"
           eval "args=($options)"
+          if [ -f Port/vigrid/vigrid.cmake ]; then args+=(-DCARAVAN_VIGRID_UI=ON); fi
           echo "Capability options: ${args[*]}"
           cmake --preset ${{ matrix.preset }} "${args[@]}"
 
