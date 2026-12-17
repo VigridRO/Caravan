@@ -114,6 +114,11 @@ constexpr bool kMultipleInstances = true;
 #else
 constexpr bool kMultipleInstances = false;
 #endif
+#if defined(CARAVAN_WINDOW_BUTTONS)
+constexpr bool kWindowButtons = true;
+#else
+constexpr bool kWindowButtons = false;
+#endif
 // CARAVAN_TEXT_CODE_PAGE: the code page every langtype keeps its text in
 // (CARAVAN_TEXT_CODE_PAGE_NUMBER, 1252 by default); 0 keeps the service's.
 #if defined(CARAVAN_TEXT_CODE_PAGE)
@@ -146,6 +151,7 @@ void LogCapabilities() {
   add(kSkipEula, "skip EULA");
   add(kSkipSso, "skip SSO login");
   add(kMultipleInstances, "multiple instances");
+  add(kWindowButtons, "window buttons");
   const std::string textCodePage = "text code page " + std::to_string(kTextCodePage);
   add(kTextCodePage != 0, textCodePage.c_str());
   const std::string fontHeight = "font height " + std::to_string(kFontHeight);
@@ -644,6 +650,32 @@ bool CaravanAllowNonAsciiText() {
   // The server still has the last word (rAthena: char_name_option, and its
   // own checks on chat); the client only stops refusing the text itself.
   return kTextCodePage != 0;
+}
+
+// Win32 values, spelled out so this file needs no windows.h for them.
+constexpr std::uint32_t kWsPopup = 0x80000000u;    // WS_POPUP
+constexpr std::uint32_t kWsSysMenu = 0x00080000u;  // WS_SYSMENU
+constexpr unsigned kScMinimize = 0xF020;           // SC_MINIMIZE
+constexpr unsigned kScRestore = 0xF120;            // SC_RESTORE
+
+std::uint32_t CaravanWindowStyle(std::uint32_t style) {
+  // The windowed client asks for WS_CAPTION | WS_MINIMIZEBOX without
+  // WS_SYSMENU, and Windows draws no caption buttons without it, not even
+  // the minimize box. The system menu adds the close button; it does not
+  // change the frame AdjustWindowRect computes. Fullscreen (WS_POPUP) has
+  // no caption, so it is left alone.
+  if (kWindowButtons && (style & kWsPopup) == 0) {
+    style |= kWsSysMenu;
+  }
+  return style;
+}
+
+bool CaravanAllowSystemCommand(unsigned command) {
+  // The client's WndProc drops SC_MINIMIZE and SC_RESTORE in windowed mode
+  // (ApplicationWindow.cpp, WM_SYSCOMMAND). Letting both through gives the
+  // minimize button a use and lets the taskbar bring the window back; the
+  // renderer skips frames while the window is 0 x 0 (Swapchain::Recreate).
+  return kWindowButtons && (command == kScMinimize || command == kScRestore);
 }
 
 bool CaravanSkipMessageRot() {

@@ -73,10 +73,12 @@ next (a `windows-11-arm` job, sse2neon under MSVC).
 Capabilities (Port/features, `Port/tools/caravan_wizard.py`): clientinfo.xml
 (core), data folder first, DATA.INI archives, English texts, custom paths
 and service fixes (their plugin TOMLs built in at compile time),
-skip EULA, skip SSO login, multiple instances, text code page for every langtype, a custom clientinfo.xml name; the wizard's arrow-key checklist with a recommended set and saved selections (`--save` / `--load`): done (see NOTES.md, "Capabilities and the build wizard" and phase 8). Left:
+skip EULA, skip SSO login, multiple instances, window buttons (close, minimize), text code page for every langtype, a custom clientinfo.xml name; the wizard's arrow-key checklist with a recommended set and saved selections (`--save` / `--load`): done (see NOTES.md, "Capabilities and the build wizard" and phase 8). Left:
 the rest of the ClientInfo plugin (server list window, login packet
 options), seeing the English texts in game, and the Windows check of
-multiple instances.
+multiple instances. Maximize for the windowed client (NOTES.md, "Window buttons"): the
+renderer already stretches the back buffer; the mouse coordinates must
+follow.
 
 Phase 9:
 

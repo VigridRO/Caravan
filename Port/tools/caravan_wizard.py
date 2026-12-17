@@ -133,6 +133,15 @@ CAPABILITIES = [
         "allow it.",
     ),
     Capability(
+        "window-buttons",
+        "CARAVAN_WINDOW_BUTTONS",
+        "Window buttons",
+        "close and minimize buttons on the game window",
+        "Gives the windowed client a close button (it saves and quits as Esc > Exit does) and a minimize "
+        "button that works. The client's window has no caption buttons, and it drops minimize in windowed "
+        "mode.",
+    ),
+    Capability(
         "text-code-page",
         "CARAVAN_TEXT_CODE_PAGE",
         "Text code page for every langtype",

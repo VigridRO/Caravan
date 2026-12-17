@@ -1408,6 +1408,31 @@ unit also gets `_GDI32_`: wingdi.h then declares its functions without
 and the unit's other GDI calls go through gdi32.lib's stubs. The matching
 x86 build never sees either definition.
 
+### Window buttons (2026-12-17)
+
+Requested: a close and a minimize button on the windowed client. The
+client's window has none, as the official Ragexe: WinMain creates it with
+`WS_CLIPCHILDREN | WS_CAPTION | WS_MINIMIZEBOX` and no `WS_SYSMENU`
+(`Launcher.cpp`), and Windows draws no caption buttons without the system
+menu, not even the minimize box the style asks for. The WndProc also drops
+`SC_MINIMIZE` and `SC_RESTORE` in windowed mode (`ApplicationWindow.cpp`,
+`WM_SYSCOMMAND`), and `WM_GETMINMAXINFO` pins the window to the game
+resolution, so there is nothing for a maximize button to do.
+
+`CARAVAN_WINDOW_BUTTONS` (recommended) adds two hook points:
+`CaravanWindowStyle` adds `WS_SYSMENU` to a windowed style before
+`AdjustWindowRect` (the frame size does not change), and
+`CaravanAllowSystemCommand` lets `SC_MINIMIZE` and `SC_RESTORE` reach
+`DefWindowProc`; restore must pass too, or the taskbar could not bring a
+minimized window back. The close button sends `SC_CLOSE`, which the client
+already passes on: `WM_CLOSE` saves the account and character settings and
+ends the loop, as Esc > Exit does. The system menu (`SC_MOUSEMENU`) stays
+dropped. While minimized the surface is 0 x 0: `Swapchain::Recreate`
+returns false and `VkBackend::Present` skips the frame until the window
+is back. Maximize is left for later: it needs the client's mouse
+coordinates scaled with the picture (`VkBackend::Present` already stretches
+the back buffer to the swapchain extent).
+
 ## CI: clang jobs, macOS runner, artifacts (2026-12-03)
 
 - **linux-clang: sized `operator delete`.** The merge of rodecomp/main

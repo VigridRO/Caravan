@@ -25,6 +25,7 @@
 #include <shellapi.h>
 #include <string>
 #if defined(RODECOMP_PORT)
+#include "features/CaravanHooks.h"
 #include "features/VigridHooks.h"
 #endif
 
@@ -232,6 +233,11 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
     case SC_MOUSEMENU:
     case SC_RESTORE:
     case SC_MONITORPOWER:
+#if defined(RODECOMP_PORT)
+      if (CaravanAllowSystemCommand(static_cast<unsigned>(wParam & 0xFFF0))) {
+        break;
+      }
+#endif
       if (GetRenderSystemHolder()->IsWindowed()) {
         return 0;
       }

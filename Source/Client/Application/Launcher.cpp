@@ -721,6 +721,9 @@ int InitApp(HINSTANCE instance, int showCommand) {
   RegisterClassA(&windowClass);
 
   DWORD style = g_configuredFullscreen ? WS_POPUP : WS_CLIPCHILDREN | WS_CAPTION | WS_MINIMIZEBOX;
+#if defined(RODECOMP_PORT)
+  style = CaravanWindowStyle(style);
+#endif
   RECT rect;
   rect.left = 0;
   rect.top = 0;

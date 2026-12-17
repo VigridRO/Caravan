@@ -6,7 +6,10 @@
 // so the matching x86 build never sees them:
 //
 //   Client/Application/Launcher.cpp  instance mutex, the data.grf load, around
-//                                    InitializeServiceStrings, the first login screen
+//                                    InitializeServiceStrings, the first login screen,
+//                                    the game window's style
+//   Client/Application/ApplicationWindow.cpp
+//                                    WndProc's WM_SYSCOMMAND (minimize, restore)
 //   Archive/PakRegistry.cpp          PakRegistry::Read, PakRegistry::Exists
 //   ThirdParty/lua/src/lauxlib.c     luaL_loadfile (C; see CaravanCustomPath)
 //   UI/Window/UIWindow.cpp           DrawTextAt, DrawRightAlignedText
@@ -39,12 +42,24 @@ const char* CaravanCustomPath(const char* path);
 #if defined(__cplusplus)
 }
 
+#include <cstdint>
+
 class PakRegistry;
 struct sockaddr_in;
 
 // CARAVAN_MULTIPLE_INSTANCES: true lets WinMain start although another client
 // holds the "MutexInit" single-instance mutex.
 bool CaravanAllowMultipleInstances();
+
+// CARAVAN_WINDOW_BUTTONS: the window style WinMain creates the game window
+// with; adds WS_SYSMENU to a windowed (non-WS_POPUP) style, so the caption
+// shows a close and a minimize button. Otherwise `style` unchanged.
+std::uint32_t CaravanWindowStyle(std::uint32_t style);
+
+// CARAVAN_WINDOW_BUTTONS: true lets the WndProc pass this WM_SYSCOMMAND
+// command (wParam & 0xFFF0) on to DefWindowProc in windowed mode, where the
+// client drops it: SC_MINIMIZE and SC_RESTORE.
+bool CaravanAllowSystemCommand(unsigned command);
 
 // CARAVAN_DATA_INI: loads the archives listed in DATA.INI's [Data] section in
 // place of WinMain's single data.grf; otherwise adds `dataGrf` as the client does.
