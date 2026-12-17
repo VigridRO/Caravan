@@ -24,6 +24,9 @@
 #include <cstring>
 #include <shellapi.h>
 #include <string>
+#if defined(RODECOMP_PORT)
+#include "features/VigridHooks.h"
+#endif
 
 // GLOBAL: gl_24399
 HWND hWnd;
@@ -182,6 +185,11 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
     }
     return 0;
   case WM_KEYDOWN:
+#if defined(RODECOMP_PORT)
+    if (VigridSwallowKeyDown(wParam, lParam)) {
+      return 0;
+    }
+#endif
     if (UIWindow* target = g_windowMgr.LookupWindow(WID_VIDEOWND)) {
       target->SendMsg(nullptr, UM_DEFPUSH, wParam, 0, 0, 0);
       return 0;
