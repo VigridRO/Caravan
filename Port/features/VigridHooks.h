@@ -11,7 +11,13 @@
 //                                           first thing in each loop pass
 //   Network/Connection/Connection.cpp       VigridOnClientSend, CConnection::Send,
 //                                           before the packet id is obfuscated
+//   Client/Application/ApplicationWindow.cpp
+//                                           VigridSwallowKeyDown, WndProc's
+//                                           WM_KEYDOWN, before the client's
+//                                           hotkeys (ProcessKeyDown)
 #pragma once
+
+#include <cstdint>
 
 struct sockaddr_in;
 
@@ -28,3 +34,10 @@ void VigridGameTick();
 // Every packet the client sends to a server, with that connection's address,
 // before the id is obfuscated. Reads the map login; never changes `data`.
 void VigridOnClientSend(const sockaddr_in* peer, int bytes, const void* data);
+
+// Every WM_KEYDOWN the game window gets (wParam, lParam), before the client
+// looks it up in its hotkey table. True keeps the key from the client: the
+// Ctrl+Shift+A / Ctrl+Shift+D chord opens Vigrid's windows, and the client,
+// whose table holds one modifier, would also fire the player's Shift+A /
+// Shift+D binding.
+bool VigridSwallowKeyDown(std::uintptr_t key, std::intptr_t keyData);
