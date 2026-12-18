@@ -241,8 +241,20 @@ jobs:
 
       # FreeType and fontconfig for the GDI text shim; MoltenVK and the
       # Khronos loader for running (the build itself needs no Vulkan SDK).
+      # On macos-15-intel Homebrew builds python@3.15 as a dependency, and
+      # linking it fails on the links the runner's python.org install keeps
+      # in /usr/local/bin ("Could not symlink bin/idle3.15 ... already
+      # exists"). `brew install --overwrite` covers only the named formulae,
+      # not dependencies, so those python.org links are removed first; on a
+      # throwaway runner nothing else needs them.
       - name: Install build dependencies
-        run: brew install ninja freetype fontconfig molten-vk vulkan-loader
+        run: |
+          for f in /usr/local/bin/*; do
+            if [ -L "$f" ] && readlink "$f" | grep -q '/Library/Frameworks/Python.framework/'; then
+              rm "$f"
+            fi
+          done
+          brew install ninja freetype fontconfig molten-vk vulkan-loader
 
       - name: Configure
         run: |
